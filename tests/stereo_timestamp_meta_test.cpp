@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <dvrk_data/stereo_timestamp_meta.hpp>
 #include <dvrk_data/dvrk_gst_socket.hpp>
 #include <gst/app/gstappsrc.h>

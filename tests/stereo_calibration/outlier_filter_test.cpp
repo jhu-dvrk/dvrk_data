@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT
 #include "dvrk_data/calibration/stereo_calibrator.hpp"
 #include <opencv2/calib3d.hpp>
 #include <iostream>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef DVRK_DISPLAY_COMMON_CONFIG_HPP
 #define DVRK_DISPLAY_COMMON_CONFIG_HPP
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "view_transform.hpp"
 #include <iostream>
 #include <limits>

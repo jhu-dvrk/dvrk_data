@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "calibration_window.hpp"
 #include "calibration_archive_fixture.hpp"
 #include <gst/gst.h>

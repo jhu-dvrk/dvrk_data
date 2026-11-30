@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef DVRK_DATA_LATEST_VIDEO_HPP
 #define DVRK_DATA_LATEST_VIDEO_HPP
 

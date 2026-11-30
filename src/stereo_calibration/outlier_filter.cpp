@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: MIT
 #include "dvrk_data/calibration/stereo_calibrator.hpp"
 #include "dvrk_data/calibration/coverage_tracker.hpp"
 #include <algorithm>

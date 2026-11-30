@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef DC_COMMON_CONFIG_HPP
 #define DC_COMMON_CONFIG_HPP
 

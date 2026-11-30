@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <dvrk_data/config.hpp>
 
 #include <algorithm>

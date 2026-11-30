@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef COMMON_TYPES_HPP
 #define COMMON_TYPES_HPP
 

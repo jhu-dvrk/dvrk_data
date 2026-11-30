@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: BSD-2-Clause
-# Copyright (c) 2026 Johns Hopkins University, LCSR
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Johns Hopkins University
 """Latest-frame readers and side-by-side preview widgets for calibration tools."""
 import threading
 import time

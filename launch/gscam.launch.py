@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """
 gscam.launch.py — launch gscam_node from a dVRK abstract Unix socket.
 

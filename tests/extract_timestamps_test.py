@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: BSD-2-Clause
-# Copyright (c) 2026 Johns Hopkins University, LCSR
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Johns Hopkins University
 """Regression tests for sidecar observations that differ from encoded frames.
 
 Run in a sourced ROS environment: python3 tests/extract_timestamps_test.py

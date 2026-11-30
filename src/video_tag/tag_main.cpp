@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <gtkmm/application.h>
 #include <gst/gst.h>
 #include <iostream>

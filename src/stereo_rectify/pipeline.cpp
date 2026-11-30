@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: BSD-2-Clause
-// Copyright (c) 2026 Johns Hopkins University, LCSR
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Johns Hopkins University
 #include "pipeline.hpp"
 #include <dvrk_data/dvrk_gst_socket.hpp>
 #include <dvrk_data/latest_video.hpp>

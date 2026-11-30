@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """
 dvrk_gst_socket — Abstract Unix socket naming utilities for dvrk GStreamer pipelines.
 

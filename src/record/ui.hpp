@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef UI_HPP
 #define UI_HPP
 

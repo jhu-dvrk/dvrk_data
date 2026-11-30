@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "calibration_archive_fixture.hpp"
 #include <opencv2/imgcodecs.hpp>
 #include <iostream>

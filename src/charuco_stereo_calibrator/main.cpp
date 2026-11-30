@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: BSD-2-Clause
-// Copyright (c) 2026 Johns Hopkins University, LCSR
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Johns Hopkins University
 
 #include "calibration_window.hpp"
 #include "dvrk_data/calibration/board_config.hpp"

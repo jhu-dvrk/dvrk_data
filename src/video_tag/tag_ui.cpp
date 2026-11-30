@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "tag_ui.hpp"
 #include <gst/video/videooverlay.h>
 #include <gdk/gdkx.h>

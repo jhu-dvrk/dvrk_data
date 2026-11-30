@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: BSD-2-Clause
-# Copyright (c) 2026 Johns Hopkins University, LCSR
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Johns Hopkins University
 """Color matching and the shared stereo_color_adjustment.json format."""
 import json
 import math

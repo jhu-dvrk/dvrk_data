@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Start the stereo source and the uniquely selected geometry processor."""
 import os
 from launch import LaunchDescription

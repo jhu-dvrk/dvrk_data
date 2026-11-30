@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Start stereo_source, then the interactive stereo_alignment_calibration tool.
 
 Run from a directory with stereo_source.json and stereo_alignment.json::

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef CPU_TIMESTAMP_META_HPP
 #define CPU_TIMESTAMP_META_HPP
 

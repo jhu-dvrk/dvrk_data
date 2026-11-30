@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef AUDIO_STREAM_HPP
 #define AUDIO_STREAM_HPP
 

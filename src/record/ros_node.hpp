@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef ROS_NODE_HPP
 #define ROS_NODE_HPP
 

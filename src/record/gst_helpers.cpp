@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "gst_helpers.hpp"
 #include "app_data.hpp"
 #include "video_stream.hpp"

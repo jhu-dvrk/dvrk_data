@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.16)
 project(dvrk_data VERSION 1.0.0)
 
@@ -256,6 +257,10 @@ install(DIRECTORY launch/
 )
 
 install(DIRECTORY share/
+  DESTINATION share/${PROJECT_NAME}
+)
+
+install(FILES LICENSE
   DESTINATION share/${PROJECT_NAME}
 )
 

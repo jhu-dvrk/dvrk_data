@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <gtkmm.h>
 #include <gst/gst.h>
 #include <gst/video/videooverlay.h>
