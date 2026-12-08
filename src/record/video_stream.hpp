@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef VIDEO_STREAM_HPP
 #define VIDEO_STREAM_HPP
 

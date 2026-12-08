@@ -1,0 +1,7 @@
+# Generated Python files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# VS Code workspace settings
+.vscode/

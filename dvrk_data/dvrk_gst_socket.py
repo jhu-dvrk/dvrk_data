@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """
 dvrk_gst_socket — Abstract Unix socket naming utilities for dvrk GStreamer pipelines.
 
@@ -23,6 +24,8 @@ Fixed roles
     Camera capture (produces ``left`` / ``right`` frames).
 ``stereo_alignment``
     Alignment / compositing (consumes ``left`` + ``right``, produces ``stereo``).
+``stereo_rectify``
+    Calibrated undistortion and rectification (produces ``stereo``).
 ``stereo_display``
     Display app (produces ``stereo`` / ``overlay`` for downstream consumers).
 
@@ -47,6 +50,7 @@ from pathlib import Path
 
 ROLE_STEREO_SOURCE    = "stereo_source"
 ROLE_STEREO_ALIGNMENT = "stereo_alignment"
+ROLE_STEREO_RECTIFY   = "stereo_rectify"
 ROLE_STEREO_DISPLAY   = "stereo_display"
 
 PREFIX = "@dvrk:"
@@ -129,7 +133,7 @@ def build_src(abstract_name: str, width: int = 0, height: int = 0,
     return s
 
 
-def build_input(gst_input: str, default_role: str, width: int = 0,
+def build_input(gst_input: str, default_role: str = "", width: int = 0,
                 height: int = 0, fmt: str = "I420") -> str:
     """Return a pipeline unchanged, or expand an @ socket reference to unixfdsrc."""
     if not is_socket_reference(gst_input):

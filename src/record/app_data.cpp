@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "app_data.hpp"
 #include "video_stream.hpp"
 #include "audio_stream.hpp"

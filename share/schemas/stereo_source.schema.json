@@ -13,11 +13,15 @@
       "additionalProperties": false,
       "required": ["left", "right"],
       "properties": {
-        "size": { "$ref": "#/$defs/size" },
+        "size": {
+          "description": "Use 'auto' to pass through each camera's negotiated dimensions, or specify a fixed expected input size.",
+          "oneOf": [{ "const": "auto" }, { "$ref": "#/$defs/size" }]
+        },
         "left": { "$ref": "#/$defs/sourceEndpoint" },
         "right": { "$ref": "#/$defs/sourceEndpoint" }
       }
-    }
+    },
+    "gst_output": { "type": "string", "pattern": "^@dvrk:[^:]+:[^:]+$", "default": "@dvrk:stereo_source:stereo", "description": "Combined side-by-side LR output socket." }
   },
   "$defs": {
     "size": {
@@ -35,7 +39,7 @@
       "required": ["gst_input"],
       "properties": {
         "gst_input": { "$ref": "#/$defs/gstInput" },
-        "gst_output": { "$ref": "#/$defs/gstOutput" }
+        "gst_output": { "$ref": "#/$defs/gstOutput", "description": "Optional separate eye output socket; omitted or empty disables it." }
       }
     },
     "gstInput": {

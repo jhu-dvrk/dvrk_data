@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include <gst/gst.h>
 #include <rclcpp/rclcpp.hpp>
 
@@ -9,6 +10,10 @@
 #include <dvrk_data/cpu_timestamp_meta.hpp>
 #include <dvrk_data/dvrk_gst_socket.hpp>
 #include <dvrk_data/stereo_common.hpp>
+#include <dvrk_data/latest_video.hpp>
+#include <dvrk_data/video_caps.hpp>
+
+#include <atomic>
 
 namespace {
 
@@ -69,9 +74,15 @@ GstPadProbeReturn source_timestamp_probe_cb(GstPad *pad,
   const gint64 now = dc_clock_realtime_ns();
   const int side = GPOINTER_TO_INT(user_data);
   if (side == 0) {
+    timestamps.channel = "left";
     timestamps.left_source_ts = now;
+    const auto references = dc_buffer_get_reference_timestamps(buf);
+    if (!references.empty()) timestamps.left_reference_timestamps = references;
   } else {
+    timestamps.channel = "right";
     timestamps.right_source_ts = now;
+    const auto references = dc_buffer_get_reference_timestamps(buf);
+    if (!references.empty()) timestamps.right_reference_timestamps = references;
   }
   dc_buffer_set_frame_timestamps(buf, timestamps);
   return GST_PAD_PROBE_OK;
@@ -95,32 +106,30 @@ void add_timestamp_probe(GstElement *pipeline, const std::string &element_name,
   gst_object_unref(element);
 }
 
-std::string build_branch(const std::string &source,
-                         const std::string &stream_name,
-                         const std::string &queue_name,
-                         const std::string &output) {
-  std::string branch =
-      source + " ! queue name=" + queue_name +
-      " max-size-buffers=3 max-size-time=0 max-size-bytes=0 leaky=downstream";
-
-  if (output.empty()) {
-    branch += " ! fakesink sync=false";
-  } else {
-    const std::string abstract_name = dvrk_gst::resolve(output);
-    branch += " ! videoconvert ! video/x-raw,format=I420"
-              " ! queue name=__" +
-              stream_name + "_output_q__ max-size-buffers=2 max-size-time=0 max-size-bytes=0 "
-              "leaky=downstream ! " + dvrk_gst::build_sink(abstract_name);
-  }
-  return branch;
-}
-
 std::string build_pipeline_string(const dvrk_data::AppConfig &cfg) {
-  return build_branch(cfg.left.gst_input, "left", "__left_src_q__",
-                      cfg.left.gst_output) +
-         " " +
-         build_branch(cfg.right.gst_input, "right", "__right_src_q__",
-                      cfg.right.gst_output);
+  const auto branch = [](const std::string &input, const std::string &side,
+                         const std::string &output, int sink) {
+    std::string result = input + " ! queue name=__" + side +
+        "_src_q__ max-size-buffers=1 max-size-time=0 max-size-bytes=0 leaky=downstream"
+        " ! tee name=__" + side + "_tee__ ";
+    if (!output.empty()) {
+      result += " __" + side + "_tee__. ! queue max-size-buffers=1 leaky=downstream"
+          " ! videoconvert ! video/x-raw,format=I420 ! " +
+          dvrk_gst::build_sink(dvrk_gst::resolve(output)) + " ";
+    }
+    result += " __" + side + "_tee__. ! queue max-size-buffers=1 leaky=downstream"
+        " ! videoconvert ! video/x-raw,format=I420 ! " +
+        dvrk_video::LatestVideoMixers::sink(sink == 0 ? "__latest_left__" : "__latest_right__") + " ";
+    return result;
+  };
+  return branch(cfg.left.gst_input, "left", cfg.left.gst_output, 0) +
+         branch(cfg.right.gst_input, "right", cfg.right.gst_output, 1) +
+         " " + dvrk_video::LatestVideoMixers::source("stereo_mix") +
+         " ! videoconvert ! video/x-raw,format=I420,width=" +
+         std::to_string(2 * cfg.original_width) + ",height=" +
+         std::to_string(cfg.original_height) +
+         " ! queue max-size-buffers=1 leaky=downstream ! " +
+         dvrk_gst::build_sink(dvrk_gst::resolve(cfg.stereo.gst_output));
 }
 
 }  // namespace
@@ -175,19 +184,43 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  if (!cfg.left.gst_output_specified)
-    cfg.left.gst_output = dvrk_gst::make(dvrk_gst::ROLE_STEREO_SOURCE, "left");
-  if (!cfg.right.gst_output_specified)
-    cfg.right.gst_output = dvrk_gst::make(dvrk_gst::ROLE_STEREO_SOURCE, "right");
+  if (!cfg.stereo.gst_output_specified)
+    cfg.stereo.gst_output = dvrk_gst::make(dvrk_gst::ROLE_STEREO_SOURCE, "stereo");
+  if (cfg.stereo.gst_output.empty()) {
+    RCLCPP_ERROR(node->get_logger(), "stereo_source requires a stereo gst_output");
+    rclcpp::shutdown(); return 1;
+  }
 
   cfg.left.gst_input = dvrk_gst::build_input(
       cfg.left.gst_input, dvrk_gst::ROLE_STEREO_SOURCE,
-      cfg.original_width, cfg.original_height);
+      cfg.auto_camera_size ? 0 : cfg.original_width,
+      cfg.auto_camera_size ? 0 : cfg.original_height);
   cfg.right.gst_input = dvrk_gst::build_input(
       cfg.right.gst_input, dvrk_gst::ROLE_STEREO_SOURCE,
-      cfg.original_width, cfg.original_height);
+      cfg.auto_camera_size ? 0 : cfg.original_width,
+      cfg.auto_camera_size ? 0 : cfg.original_height);
 
-  for (const auto &output : {cfg.left.gst_output, cfg.right.gst_output}) {
+  if (cfg.auto_camera_size) {
+    dvrk_video::Size detected;
+    for (const auto &input : {cfg.left.gst_input, cfg.right.gst_input}) {
+      const auto result = dvrk_video::probe_input_size(
+          input, [] { return rclcpp::ok(); },
+          [&] { RCLCPP_INFO(node->get_logger(), "Waiting for camera video caps"); });
+      if (!result.error.empty() || !result.size.valid() ||
+          (detected.valid() && detected != result.size)) {
+        RCLCPP_ERROR(node->get_logger(), "Camera size detection failed: %s",
+                     result.error.empty() ? "left/right sizes differ" : result.error.c_str());
+        rclcpp::shutdown(); return 1;
+      }
+      detected = result.size;
+    }
+    cfg.original_width = detected.width;
+    cfg.original_height = detected.height;
+    RCLCPP_INFO(node->get_logger(), "Camera size detected as %s",
+                dvrk_video::describe(detected).c_str());
+  }
+
+  for (const auto &output : {cfg.left.gst_output, cfg.right.gst_output, cfg.stereo.gst_output}) {
     if (output.empty()) {
       continue;
     }
@@ -199,8 +232,11 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  RCLCPP_INFO(node->get_logger(), "left gst output: %s", cfg.left.gst_output.c_str());
-  RCLCPP_INFO(node->get_logger(), "right gst output: %s", cfg.right.gst_output.c_str());
+  RCLCPP_INFO(node->get_logger(), "stereo gst output: %s", cfg.stereo.gst_output.c_str());
+  if (!cfg.left.gst_output.empty())
+    RCLCPP_INFO(node->get_logger(), "left gst output: %s", cfg.left.gst_output.c_str());
+  if (!cfg.right.gst_output.empty())
+    RCLCPP_INFO(node->get_logger(), "right gst output: %s", cfg.right.gst_output.c_str());
 
   dc_stereo::warn_if_interlaced_stream(cfg.left.gst_input, node->get_logger(),
                                        "camera.left");
@@ -234,11 +270,57 @@ int main(int argc, char *argv[]) {
 
   add_timestamp_probe(pipeline, "__left_src_q__", 0);
   add_timestamp_probe(pipeline, "__right_src_q__", 1);
+  dvrk_video::LatestVideoSpec spec;
+  spec.name = "stereo_mix";
+  spec.width = 2 * cfg.original_width;
+  spec.height = cfg.original_height;
+  spec.stage = dvrk_video::OutputStage::Source;
+  spec.inputs = {
+      {"__latest_left__", 0, 0, cfg.original_width, cfg.original_height, dvrk_video::CameraContent::Left},
+      {"__latest_right__", cfg.original_width, 0, cfg.original_width, cfg.original_height, dvrk_video::CameraContent::Right}};
+  dvrk_video::LatestVideoMixers latest;
+  std::string latest_error;
+  if (!latest.start(pipeline, {spec}, latest_error)) {
+    RCLCPP_ERROR(node->get_logger(), "%s", latest_error.c_str());
+    gst_object_unref(pipeline); rclcpp::shutdown(); return 1;
+  }
+
+  std::atomic_bool video_caps_failed{false};
+  auto make_monitor = [&](const char *side) {
+    dvrk_video::CapsMonitor monitor;
+    monitor.label = std::string("stereo_source ") + side + " input";
+    if (!cfg.auto_camera_size) {
+      monitor.expected = {cfg.original_width, cfg.original_height};
+    }
+    monitor.on_first = [&, side](dvrk_video::Size size) {
+      RCLCPP_INFO(node->get_logger(), "%s input negotiated %s", side,
+                  dvrk_video::describe(size).c_str());
+    };
+    monitor.on_error = [&](const std::string &message) {
+      video_caps_failed = true;
+      RCLCPP_ERROR(node->get_logger(), "%s", message.c_str());
+      g_main_context_invoke(nullptr, [](gpointer) -> gboolean {
+        if (dc_stereo::g_main_loop) g_main_loop_quit(dc_stereo::g_main_loop);
+        return G_SOURCE_REMOVE;
+      }, nullptr);
+    };
+    return monitor;
+  };
+  auto left_caps = make_monitor("left");
+  auto right_caps = make_monitor("right");
+  if (!dvrk_video::add_caps_monitor(pipeline, "__left_src_q__", &left_caps) ||
+      !dvrk_video::add_caps_monitor(pipeline, "__right_src_q__", &right_caps)) {
+    RCLCPP_ERROR(node->get_logger(), "Cannot monitor stereo source input caps");
+    gst_object_unref(pipeline);
+    rclcpp::shutdown();
+    return 1;
+  }
 
   const int status = dc_stereo::run_pipeline(
       pipeline, node, "stereo_source",
       "Stereo source background pipeline started");
+  latest.stop();
   gst_object_unref(pipeline);
   rclcpp::shutdown();
-  return status;
+  return video_caps_failed ? 1 : status;
 }

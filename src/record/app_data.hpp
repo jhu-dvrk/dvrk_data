@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef APP_DATA_HPP
 #define APP_DATA_HPP
 

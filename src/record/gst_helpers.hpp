@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef GST_HELPERS_HPP
 #define GST_HELPERS_HPP
 

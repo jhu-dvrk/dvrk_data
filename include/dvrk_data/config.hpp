@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef DVRK_DISPLAY_COMMON_CONFIG_HPP
 #define DVRK_DISPLAY_COMMON_CONFIG_HPP
 
@@ -37,6 +38,7 @@ struct ARConfig {
     bool enabled = false;
     SourceConfig left;
     SourceConfig right;
+    SourceConfig stereo;
     bool use_color_key = false;
     int color_key_r = 0;
     int color_key_g = 0;
@@ -56,11 +58,16 @@ struct AppConfig {
     ColorAdjustment right_color;
     int original_width = 0;
     int original_height = 0;
+    bool auto_eye_size = false;
+    bool auto_camera_size = false;
     int crop_width = 0;
     int crop_height = 0;
     int horizontal_shift_px = 0;
     int vertical_shift_px = 0;
     int display_horizontal_offset_px = 0;
+    int display_horizontal_shift_px = 0;
+    int widget_horizontal_disparity_px = 0;
+    bool legacy_display_horizontal_offset = false;
     bool preserve_size = true;
     std::vector<std::string> sinks;
     std::vector<std::string> sink_streams;

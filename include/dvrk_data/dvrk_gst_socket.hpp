@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: BSD-2-Clause
-// Copyright (c) 2024-2026 Johns Hopkins University, LCSR
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Johns Hopkins University
 //
 // dvrk_gst_socket.hpp — Abstract Unix socket naming utilities for dvrk GStreamer pipelines.
 //
@@ -21,6 +21,7 @@
 // -----------
 //   stereo_source    — camera capture app (produces left / right frames)
 //   stereo_alignment — alignment / compositing app (consumes left+right, produces stereo)
+//   stereo_rectify   — calibrated undistortion / rectification (produces stereo)
 //   stereo_display   — display app (produces stereo / overlay for downstream)
 //
 // Short-name resolution in JSON
@@ -51,6 +52,7 @@ namespace dvrk_gst {
 
 static constexpr const char *ROLE_STEREO_SOURCE    = "stereo_source";
 static constexpr const char *ROLE_STEREO_ALIGNMENT = "stereo_alignment";
+static constexpr const char *ROLE_STEREO_RECTIFY   = "stereo_rectify";
 static constexpr const char *ROLE_STEREO_DISPLAY   = "stereo_display";
 
 // Prefix shared by all dvrk GStreamer abstract sockets.
@@ -130,7 +132,7 @@ inline std::string build_src(const std::string &abstract_name,
 
 /// Return a plain pipeline unchanged, or expand an @ socket reference to src.
 inline std::string build_input(const std::string &gst_input,
-                               const std::string &default_role,
+                               const std::string &default_role = {},
                                int width = 0, int height = 0,
                                const std::string &format = "I420") {
     if (!is_socket_reference(gst_input)) return gst_input;

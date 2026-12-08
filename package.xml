@@ -16,6 +16,8 @@
   <depend>std_msgs</depend>
   <depend>rosbag2_cpp</depend>
 
+  <depend>libopencv-dev</depend>
+
   <build_depend>pkg-config</build_depend>
   <build_depend>libgstreamer1.0-dev</build_depend>
   <build_depend>libgstreamer-plugins-base1.0-dev</build_depend>
@@ -23,6 +25,7 @@
   <build_depend>libgtkmm3.0-dev</build_depend>
   <build_depend>libjsoncpp-dev</build_depend>
 
+  <exec_depend>python3-gi</exec_depend>
   <exec_depend>python3-cairo</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
@@ -32,12 +35,15 @@
   <exec_depend>libgtkmm3.0-dev</exec_depend>
   <exec_depend>libjsoncpp-dev</exec_depend>
   <exec_depend>gscam</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-gi</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

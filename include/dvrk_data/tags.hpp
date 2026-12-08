@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #ifndef TAGS_HPP
 #define TAGS_HPP
 

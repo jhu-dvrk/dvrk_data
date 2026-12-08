@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: MIT
 #include <dvrk_data/config.hpp>
 
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 namespace dvrk_data {
@@ -74,8 +76,19 @@ AppConfig Config::parse_app_config(const Json::Value& root) {
     cfg.overlay_alpha = root.get("overlay_alpha", 0.7).asDouble();
     cfg.preserve_size = root.get("preserve_size", true).asBool();
 
-    if (root.isMember("display_horizontal_offset_px"))
+    if (root.isMember("display_horizontal_offset_px")) {
+        if (root.isMember("widget_horizontal_disparity_px"))
+            throw std::runtime_error("Specify either display_horizontal_offset_px or widget_horizontal_disparity_px, not both.");
         cfg.display_horizontal_offset_px = root["display_horizontal_offset_px"].asInt();
+        if (cfg.display_horizontal_offset_px == std::numeric_limits<int>::min())
+            throw std::runtime_error("display_horizontal_offset_px is outside the supported range.");
+        cfg.widget_horizontal_disparity_px = -cfg.display_horizontal_offset_px;
+        cfg.legacy_display_horizontal_offset = true;
+    }
+    if (root.isMember("display_horizontal_shift_px"))
+        cfg.display_horizontal_shift_px = root["display_horizontal_shift_px"].asInt();
+    if (root.isMember("widget_horizontal_disparity_px"))
+        cfg.widget_horizontal_disparity_px = root["widget_horizontal_disparity_px"].asInt();
 
     if (root.isMember("sinks") && root["sinks"].isArray()) {
         for (const auto& item : root["sinks"]) {
@@ -103,13 +116,21 @@ AppConfig Config::parse_app_config(const Json::Value& root) {
         cfg.stereo.gst_output = root["gst_output"].asString();
         cfg.stereo.gst_output_specified = true;
     }
-    if (root.isMember("eye_size") && root["eye_size"].isObject()) {
+    if (root.isMember("eye_size") && root["eye_size"].isString()) {
+        if (root["eye_size"].asString() != "auto")
+            throw std::runtime_error("Configuration error: 'eye_size' must be 'auto' or an object with width and height.");
+        cfg.auto_eye_size = true;
+    } else if (root.isMember("eye_size") && root["eye_size"].isObject()) {
         const Json::Value& sz = root["eye_size"];
         if (sz.isMember("width")) cfg.original_width = sz["width"].asInt();
         if (sz.isMember("height")) cfg.original_height = sz["height"].asInt();
     }
 
-    if (cam.isMember("size") && cam["size"].isObject()) {
+    if (cam.isMember("size") && cam["size"].isString()) {
+        if (cam["size"].asString() != "auto")
+            throw std::runtime_error("Configuration error: 'camera.size' must be 'auto' or an object with width and height.");
+        cfg.auto_camera_size = true;
+    } else if (cam.isMember("size") && cam["size"].isObject()) {
         const Json::Value& sz = cam["size"];
         if (!sz.isMember("width") || !sz.isMember("height"))
             throw std::runtime_error("Configuration error: 'camera.size' must define both 'width' and 'height'.");
@@ -203,6 +224,10 @@ AppConfig Config::parse_app_config(const Json::Value& root) {
         cfg.ar.enabled = ar.get("enabled", true).asBool();
         if (ar.isMember("left")) cfg.ar.left = parse_endpoint(ar["left"]);
         if (ar.isMember("right")) cfg.ar.right = parse_endpoint(ar["right"]);
+        if (ar.isMember("stereo")) cfg.ar.stereo = parse_endpoint(ar["stereo"]);
+        if (cfg.ar.enabled && cfg.ar.stereo.gst_input.empty() &&
+            cfg.ar.left.gst_input.empty() && cfg.ar.right.gst_input.empty())
+            cfg.ar.stereo.gst_input = "@dvrk:control_panel:annotations";
         if (ar.isMember("color_key") && ar["color_key"].isArray() && ar["color_key"].size() == 3) {
             cfg.ar.use_color_key = true;
             cfg.ar.color_key_r = ar["color_key"][0].asInt();

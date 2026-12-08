@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 from datetime import datetime
 
 def get_current_timestamp_iso8601(dt=None):
