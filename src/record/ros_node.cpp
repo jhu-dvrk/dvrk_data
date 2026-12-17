@@ -74,6 +74,43 @@ void close_bag_writer(AppData* ad) {
     }
 }
 
+static rclcpp::QoS select_subscription_qos(const rclcpp::Node& node, const std::string& topic) {
+    rclcpp::QoS qos(10);
+    const auto publishers = node.get_publishers_info_by_topic(topic);
+    if (publishers.empty()) {
+        // No publisher discovered yet; best-effort + volatile matches any future publisher.
+        qos.best_effort();
+        qos.durability_volatile();
+        return qos;
+    }
+
+    bool any_best_effort = false;
+    bool all_transient_local = true;
+    for (const auto& pub : publishers) {
+        const auto& pub_qos = pub.qos_profile();
+        if (pub_qos.reliability() == rclcpp::ReliabilityPolicy::BestEffort) {
+            any_best_effort = true;
+        }
+        if (pub_qos.durability() != rclcpp::DurabilityPolicy::TransientLocal) {
+            all_transient_local = false;
+        }
+    }
+
+    if (any_best_effort) {
+        qos.best_effort();
+    } else {
+        qos.reliable();
+    }
+
+    if (all_transient_local) {
+        qos.transient_local();
+    } else {
+        qos.durability_volatile();
+    }
+
+    return qos;
+}
+
 void setup_ros_monitoring(AppData* ad) {
     if (!ad || !ad->node) return;
     if (!ad->ros_topics.empty() && !ad->timers.empty()) return;
@@ -134,8 +171,9 @@ void setup_ros_monitoring(AppData* ad) {
                 };
 
                 try {
+                    auto qos = select_subscription_qos(*ad->node, topic);
                     auto sub = ad->node->create_generic_subscription(
-                        topic, type, rclcpp::QoS(10), callback
+                        topic, type, qos, callback
                     );
                     ad->bag_subs.push_back(sub);
                     ad->subscribed_topics.insert(topic);
